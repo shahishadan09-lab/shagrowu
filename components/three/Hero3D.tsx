@@ -7,6 +7,17 @@ import { useRenderTier } from "@/lib/hooks/useRenderTier";
 // Tier 1 bundle (Three.js + R3F) is only ever fetched once the tier check
 // resolves to 1 — Tier 2/3 users never pay this bytes cost. See Architecture
 // doc §5 and Design System §15.
+//
+// The earlier crash here ("Cannot read properties of undefined (reading
+// 'ReactCurrentBatchConfig')") was never about code-splitting or ssr:false —
+// it was react-reconciler@0.27.0 (bundled by @react-three/fiber 8.x) reading
+// React 18-shaped internals off Next.js 15's own vendored React, which is
+// React 19-shaped. Confirmed by inspecting the actual compiled output: React
+// 19's internals object uses short keys ({H,A,T,S}), not the React 18
+// __SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED shape react-reconciler
+// 0.27.0 expects. Fix was upgrading react/react-dom to 19 and
+// @react-three/fiber to 9.x (which ships react-reconciler 0.31.0, built for
+// React 19) — not touching this loading mechanism at all.
 const LatticeScene = dynamic(
   () => import("./LatticeScene").then((mod) => mod.LatticeScene),
   { ssr: false }

@@ -63,6 +63,7 @@ function Particles() {
       <bufferGeometry>
         <bufferAttribute
           attach="attributes-position"
+          args={[positions, 3]}
           count={PARTICLE_COUNT}
           array={positions}
           itemSize={3}

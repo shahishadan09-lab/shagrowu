@@ -35,33 +35,6 @@ const nextConfig: NextConfig = {
       },
     ];
   },
-  experimental: {
-    // @react-three/drei removed: nothing in the codebase imports it, and
-    // leaving it here was dead config. lucide-react is the only package
-    // that actually benefits from this transform.
-    optimizePackageImports: ["lucide-react"],
-  },
-  webpack: (config) => {
-    // Force every chunk — including the async, ssr:false Hero3D/LatticeScene
-    // chunk loaded via next/dynamic — to resolve react/react-dom to the
-    // exact same module instance. Without this, react-reconciler (pulled in
-    // by @react-three/fiber inside that async chunk) can end up reading
-    // React's internals (__SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED)
-    // from a differently-resolved copy of the react package than the one
-    // the rest of the app is using, which throws
-    // "Cannot read properties of undefined (reading 'ReactCurrentBatchConfig')"
-    // the moment the 3D scene chunk executes. Pinning the resolution path
-    // eliminates the possibility of two module instances entirely.
-    // "$" pins these to an EXACT match only (bare "react" / "react-dom"
-    // specifiers) — without it, webpack treats the key as a prefix and
-    // mangles subpath imports like "react/jsx-runtime" into a broken path.
-    config.resolve.alias = {
-      ...config.resolve.alias,
-      react$: require.resolve("react"),
-      "react-dom$": require.resolve("react-dom"),
-    };
-    return config;
-  },
 };
 
 export default nextConfig;
