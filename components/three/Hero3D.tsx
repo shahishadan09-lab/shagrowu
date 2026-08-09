@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { Suspense, useEffect, useState } from "react";
 import { useRenderTier } from "@/lib/hooks/useRenderTier";
+import { Hero3DErrorBoundary } from "./Hero3DErrorBoundary";
 
 // Tier 1 bundle (Three.js + R3F) is only ever fetched once the tier check
 // resolves to 1 — Tier 2/3 users never pay this bytes cost. See Architecture
@@ -65,9 +66,11 @@ export function Hero3D() {
       aria-hidden="true"
     >
       {tier === 1 && documentVisible ? (
-        <Suspense fallback={<StaticFallback />}>
-          <LatticeScene />
-        </Suspense>
+        <Hero3DErrorBoundary fallback={<StaticFallback />}>
+          <Suspense fallback={<StaticFallback />}>
+            <LatticeScene />
+          </Suspense>
+        </Hero3DErrorBoundary>
       ) : (
         <StaticFallback />
       )}
