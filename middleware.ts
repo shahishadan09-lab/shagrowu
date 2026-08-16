@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { createServerClient } from "@supabase/ssr";
 
 /**
  * Per-request CSP nonce. Next.js automatically applies this nonce to its own
@@ -15,7 +16,7 @@ import { NextResponse, type NextRequest } from "next/server";
  * security gain here — script injection is the actual attack surface this
  * addresses, not style injection.
  */
-export function middleware(request: NextRequest) {
+export async function middleware(request: NextRequest) {
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
 
   const cspHeader = `
@@ -38,6 +39,32 @@ export function middleware(request: NextRequest) {
 
   const response = NextResponse.next({ request: { headers: requestHeaders } });
   response.headers.set("Content-Security-Policy", cspHeader);
+
+  // Refreshes the Supabase auth session cookie on every request — the
+  // official @supabase/ssr pattern. Without this, a signed-in admin's
+  // session silently expires instead of auto-refreshing, since Server
+  // Components alone can't write cookies (see lib/supabase/server.ts).
+  // This only touches the cookie; it does not gate access — the real
+  // authorization check is requireAdmin() in app/admin/layout.tsx, which
+  // also re-verifies admin_users membership, not just "is logged in."
+  const supabase = createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      cookies: {
+        getAll() {
+          return request.cookies.getAll();
+        },
+        setAll(cookiesToSet) {
+          cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
+          cookiesToSet.forEach(({ name, value, options }) =>
+            response.cookies.set(name, value, options)
+          );
+        },
+      },
+    }
+  );
+  await supabase.auth.getUser();
 
   return response;
 }

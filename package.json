@@ -31,7 +31,9 @@
     "lucide-react": "0.469.0",
     "@upstash/ratelimit": "2.0.5",
     "@upstash/redis": "1.38.1",
-    "resend": "4.0.1"
+    "resend": "4.0.1",
+    "@supabase/ssr": "0.12.4",
+    "server-only": "0.0.1"
   },
   "devDependencies": {
     "eslint": "9.18.0",
